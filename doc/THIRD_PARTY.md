@@ -42,3 +42,15 @@ ARM64 packaging gate11.11 написан локально на существу�
 
 
 11.11.2026 relocation0.6.4: все11existingpublicassets (PKG, Qt/non-Qt/projectsource companions, source manifest, AUTHORS, GPLv2/GPLv3, build/relink/source README, SHA256SUMS) скопированы побайтно в Releases того же publicsource repo. GitHubserverSHA256/size всехassets и anonymousPKG pin совпали. Это сохранение опубликованного комплекта и авторства, не новыйfulllicenseaudit/reproduciblebuildclaim. Historicaltagbaseb8a3273 не включает тогдаdirty0.6.4source: source-review+companions остаются предоставленнымsnapshot. Другие owner-source repos не раскрывались.
+
+
+## 16.12.2026 — выборочный перенос исправлений Nextcloud Desktop
+
+Исходники и тесты перенесены с сохранением SPDX каждого файла (Swift-изменения File Provider Kit — LGPL-3.0-or-later; для C++ см. заголовки конкретных файлов). Новых зависимостей в коде нет.
+
+| Источник | Коммиты / автор | Модули |
+|---|---|---|
+| [#10704](https://github.com/nextcloud/desktop/pull/10704), stable-35 [#11343](https://github.com/nextcloud/desktop/pull/11343) | `872bf7c660e9bbf0e68ba6221350ff2df9ed2c9a`, Camila Ayres | File Provider Kit: база, выдача Finder, создание элементов, регрессии пустого ID |
+| [#11057](https://github.com/nextcloud/desktop/pull/11057), stable-35 [#11409](https://github.com/nextcloud/desktop/pull/11409) | `4ec534971394c0a01c22af8b149719f2b36a38a5`, `b84508bdcb0da8a7119ff751dcfab9243f7d1d33`, Claudio Cambra | File Provider Kit: materialized enumeration, тестовый enumerator и регрессии страниц |
+| [#11403](https://github.com/nextcloud/desktop/pull/11403), stable-35 [#11417](https://github.com/nextcloud/desktop/pull/11417) | `f804d934b5a0b0e37ba0001791540046acd77afd`, Claudio Cambra | AccountSettings, FolderDefinition, FolderTest |
+| [#11573](https://github.com/nextcloud/desktop/pull/11573) | `a42bad481c0b8e5a298120f916750f5e857ec501`, krotkeN (имя в Git) | DateFieldBackend и тест часовых поясов |

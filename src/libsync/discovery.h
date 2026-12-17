@@ -44,6 +44,10 @@ class ProcessDirectoryJob : public QObject
     Q_OBJECT
 
 public:
+    [[nodiscard]] static constexpr bool isVirtualFileWithVfsOff(CSyncEnums::ItemType type, bool vfsIsOff)
+    {
+        return vfsIsOff && (type == ItemTypeVirtualFile || type == ItemTypeVirtualFileDownload || type == ItemTypeVirtualFileDehydration);
+    }
 
     /** Structure representing a path during discovery. A same path may have different value locally
      * or on the server in case of renames.

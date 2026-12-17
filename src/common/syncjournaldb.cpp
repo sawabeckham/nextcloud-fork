@@ -589,7 +589,8 @@ bool SyncJournalDb::checkConnect()
         return sqlFail(QStringLiteral("Create table e2EeLockedFolders"), createQuery);
     }
 
-    bool forceRemoteDiscovery = false;
+    auto forceRemoteDiscovery = false;
+    auto correctEncryptionStatus = false;
 
     SqlQuery versionQuery("SELECT major, minor, patch FROM version;", _db);
     if (!versionQuery.next().hasData) {
@@ -638,12 +639,7 @@ bool SyncJournalDb::checkConnect()
                 return sqlFail(QStringLiteral("Update version"), createQuery);
             }
 
-            if (major < MAJOR_VERSION_3 || (major == MAJOR_VERSION_3 && minor <= MINOR_VERSION_16)) {
-                const auto fixEncryptionResult = ensureCorrectEncryptionStatus();
-                if (!fixEncryptionResult) {
-                    qCWarning(lcDb) << "Failed to update the encryption status";
-                }
-            }
+            correctEncryptionStatus = major < MAJOR_VERSION_3 || (major == MAJOR_VERSION_3 && minor <= MINOR_VERSION_16);
         }
     }
 
@@ -667,6 +663,11 @@ bool SyncJournalDb::checkConnect()
     if (forceRemoteDiscovery) {
         forceRemoteDiscoveryNextSyncLocked();
     }
+
+    if (rc && correctEncryptionStatus && !ensureCorrectEncryptionStatus()) {
+        qCWarning(lcDb) << "Failed to update the encryption status";
+    }
+
     const auto deleteDownloadInfo =
         _queryManager.get(PreparedSqlQueryManager::DeleteDownloadInfoQuery, QByteArrayLiteral("DELETE FROM downloadinfo WHERE path=?1"), _db);
     if (!deleteDownloadInfo) {

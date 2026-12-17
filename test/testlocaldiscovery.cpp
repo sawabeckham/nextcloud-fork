@@ -8,15 +8,16 @@
  * any purpose.
  */
 
-#include <QtTest>
 #include "syncenginetestutils.h"
-#include <syncengine.h>
-#include <discoveryphase.h>
-#include <localdiscoverytracker.h>
 #include <QFile>
 #include <QSignalSpy>
-#include <QThreadPool>
 #include <QTemporaryDir>
+#include <QThreadPool>
+#include <QtTest>
+#include <discovery.h>
+#include <discoveryphase.h>
+#include <localdiscoverytracker.h>
+#include <syncengine.h>
 
 #include <owncloudpropagator.h>
 
@@ -43,6 +44,18 @@ private Q_SLOTS:
         OCC::Logger::instance()->setLogDebug(true);
 
         QStandardPaths::setTestModeEnabled(true);
+    }
+
+    void testVirtualFileGuard()
+    {
+        for (const auto type : {ItemTypeVirtualFile, ItemTypeVirtualFileDownload, ItemTypeVirtualFileDehydration}) {
+            QVERIFY(ProcessDirectoryJob::isVirtualFileWithVfsOff(type, true));
+            QVERIFY(!ProcessDirectoryJob::isVirtualFileWithVfsOff(type, false));
+        }
+        for (const auto type : {ItemTypeFile, ItemTypeDirectory, ItemTypeVirtualDirectory, ItemTypeSoftLink, ItemTypeSkip}) {
+            QVERIFY(!ProcessDirectoryJob::isVirtualFileWithVfsOff(type, true));
+            QVERIFY(!ProcessDirectoryJob::isVirtualFileWithVfsOff(type, false));
+        }
     }
 
     void testFileOpenedAsDirectoryCompletesDiscoveryJob()

@@ -146,6 +146,67 @@ private Q_SLOTS:
         QVERIFY(_db.hasDefaultValue(quotaBytesAvailable));
     }
 
+    void testEncryptionMigrationAfterSchema_data()
+    {
+        QTest::addColumn<int>("minorVersion");
+        QTest::addColumn<bool>("shouldMigrate");
+        QTest::newRow("last-affected") << 16 << true;
+        QTest::newRow("newer-journal") << 17 << false;
+    }
+
+    void testEncryptionMigrationAfterSchema()
+    {
+        QFETCH(int, minorVersion);
+        QFETCH(bool, shouldMigrate);
+        using Status = SyncJournalFileRecord::EncryptionStatus;
+        SyncJournalDb journal(_tempDir.filePath(u"encryption-%1.db"_s.arg(minorVersion)));
+        auto record = SyncJournalFileRecord{};
+        record._path = "encrypted";
+        record._type = ItemTypeDirectory;
+        record._e2eEncryptionStatus = Status::Encrypted;
+        QVERIFY(journal.setFileRecord(record));
+        record._path = "encrypted/file";
+        record._type = ItemTypeFile;
+        record._e2eEncryptionStatus = Status::NotEncrypted;
+        QVERIFY(journal.setFileRecord(record));
+        journal.close();
+
+        {
+            SqlDatabase legacyDb;
+            QVERIFY(legacyDb.openOrCreateReadWrite(journal.databaseFilePath()));
+            SqlQuery query(legacyDb);
+            query.prepare("UPDATE version SET major=3, minor=?1, patch=0;");
+            query.bindValue(1, minorVersion);
+            QVERIFY(query.exec());
+            query.prepare("DROP INDEX metadata_e2e_status;");
+            QVERIFY(query.exec());
+            // Record whether the schema upgrade has restored the index when the data changes.
+            query.prepare("CREATE TABLE migration_order (index_ready INTEGER);");
+            QVERIFY(query.exec());
+            query.prepare(
+                "CREATE TRIGGER observe_migration AFTER UPDATE OF isE2eEncrypted ON metadata BEGIN "
+                "INSERT INTO migration_order SELECT COUNT(*) FROM sqlite_master WHERE name='metadata_e2e_status'; END;");
+            QVERIFY(query.exec());
+        }
+
+        for (auto openCount = 0; openCount < 2; ++openCount) {
+            QVERIFY(journal.checkConnect());
+            auto child = SyncJournalFileRecord{};
+            QVERIFY(journal.getFileRecord(record._path, &child));
+            QVERIFY(child.isValid());
+            QCOMPARE(child._e2eEncryptionStatus, shouldMigrate ? Status::EncryptedMigratedV2_0 : Status::NotEncrypted);
+            {
+                SqlQuery query(journal._db);
+                query.prepare("SELECT COUNT(*), SUM(index_ready) FROM migration_order;");
+                QVERIFY(query.exec());
+                QVERIFY(query.next().hasData);
+                QCOMPARE(query.intValue(0), shouldMigrate ? 1 : 0);
+                QCOMPARE(query.intValue(1), shouldMigrate ? 1 : 0);
+            }
+            journal.close();
+        }
+    }
+
     void testUniqueInodeIndexRemoval_data()
     {
         QTest::addColumn<bool>("hasUniqueInodeIndex");

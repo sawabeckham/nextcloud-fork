@@ -54,3 +54,16 @@ ARM64 packaging gate11.11 написан локально на существу�
 | [#11057](https://github.com/nextcloud/desktop/pull/11057), stable-35 [#11409](https://github.com/nextcloud/desktop/pull/11409) | `4ec534971394c0a01c22af8b149719f2b36a38a5`, `b84508bdcb0da8a7119ff751dcfab9243f7d1d33`, Claudio Cambra | File Provider Kit: materialized enumeration, тестовый enumerator и регрессии страниц |
 | [#11403](https://github.com/nextcloud/desktop/pull/11403), stable-35 [#11417](https://github.com/nextcloud/desktop/pull/11417) | `f804d934b5a0b0e37ba0001791540046acd77afd`, Claudio Cambra | AccountSettings, FolderDefinition, FolderTest |
 | [#11573](https://github.com/nextcloud/desktop/pull/11573) | `a42bad481c0b8e5a298120f916750f5e857ec501`, krotkeN (имя в Git) | DateFieldBackend и тест часовых поясов |
+
+## 17.12.2026 — движок синхронизации и сборка macOS
+
+Источники взяты из [Nextcloud Desktop 35.0.6](https://github.com/nextcloud/desktop/releases/tag/v35.0.6), тег `v35.0.6`, коммит `24f5fe9`. Сохранены исходные заголовки Nextcloud GmbH and Nextcloud contributors и ownCloud. Зависимости и канал распространения не изменились.
+
+| Источник | Коммиты / автор | Применение в форке |
+|---|---|---|
+| [#11463](https://github.com/nextcloud/desktop/pull/11463) | `48b69274aaaf9f34b34e14534ddc15d2fa05ce66`, Claudio Cambra | Настройка ключа Sparkle, шаблон Info.plist и CMake-тест. GPL-2.0-or-later. |
+| [#11571](https://github.com/nextcloud/desktop/pull/11571) | `9d66a9c448862eddb4f30aa31f998a96b987d3ca`, `a4630f75618248adc0df99df8806fc116115ac0f`, Claudio Cambra | Регистрация тестов на macOS (GPL-2.0-or-later) и переносимая проверка конфликта имён в SyncEngine (CC0-1.0). |
+| [#11581](https://github.com/nextcloud/desktop/pull/11581) | `c3005e3f994501ce7ddef6cb32c8760e5eda4542`, Claudio Cambra | Проверка виртуальных типов в discovery (GPL-2.0-or-later). В форке условие вынесено в ProcessDirectoryJob для прямой проверки в LocalDiscoveryTest. |
+| [#11651](https://github.com/nextcloud/desktop/pull/11651) | `8acf363950237a983d51907bd129260e5257623c`, Matthieu Gallien | Порядок обновления журнала в SyncJournalDb (LGPL-2.1-or-later). Сохранено локальное освобождение блокировки версии перед изменением схемы. |
+
+Новые регрессионные сценарии форка в `testlocaldiscovery.cpp` и `testsyncjournaldb.cpp` распространяются на условиях соответствующих файлов (CC0-1.0).

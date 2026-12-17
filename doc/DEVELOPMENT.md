@@ -84,3 +84,41 @@ ARM64 packaging gate: `python3 -B test/hybrid/test_installer.py` —14/14PASS11.
 
 
 11.11:0.6.9 подготовлена и установлена, следующая цель0.7.0. Для будущей живой миграции сначала штатно остановить приложение/провайдеры и сохранить coherent recovery, затем проверить подпись/payload и установить штатным Installer. Проверять собственные журналы и целостность новых баз, не ограничиваться наличием процесса. Персональные идентификаторы, пути recovery, содержимое конфигураций/баз и rawlogs в публичный Git не добавлять; подробная локальная передача хранится приватно. Debug-лог больших classic-папок читать bounded/mmapфильтрами, а не целиком в память; после диагностики вернуть обычный запуск и удалить только созданные временные файлы.
+
+## 17.12.2026 — локальная диагностика обычной синхронизации и Sparkle
+
+Использовать отдельный физический каталог в рабочей копии на внешнем SSD. Старый путь через ссылку `build` из исторических разделов не использовать. До создания проверьте точку монтирования, доступное место и наличие существующего KDSingleApplication. Команды для macOS с Homebrew на ARM64 из корня репозитория выполняются в zsh. Укажите свободное имя каталога. При ошибке любой команды остановитесь и проверьте результат.
+
+```sh
+Q="$PWD/build-qa-3506"
+KD="$(cd ../../Cache/RomanenkoSources/nextcloud-fork/deps/kdsingleapplication-v1.2.1 && pwd -P)"
+mkdir "$Q" && mkdir "$Q/tmp"
+cmake -S . -B "$Q" -G Ninja \
+    -DCMAKE_DISABLE_FIND_PACKAGE_Git=ON \
+    -DNEXTCLOUD_FORK=ON \
+    -DNEXTCLOUD_EXPERIMENTAL_HYBRID_SYNC=ON \
+    -DNEXTCLOUD_FORK_UNSIGNED=ON \
+    -DBUILD_FILE_PROVIDER_MODULE=ON \
+    -DBUILD_UPDATER=OFF \
+    -DBUILD_TESTING=ON \
+    -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+    -DBUILD_OWNCLOUD_OSX_BUNDLE=ON \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DMACOS_USE_ICON_COMPOSER=OFF \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_PREFIX_PATH="$KD;/opt/homebrew;/opt/homebrew/opt/openssl@3" \
+    -DSVG_CONVERTER=/opt/homebrew/bin/rsvg-convert \
+    -DCMAKE_INSTALL_PREFIX="$Q/package"
+cmake --build "$Q" -j 6 --target SyncJournalDBTest LocalDiscoveryTest SyncEngineTest ExcludedFilesTest
+cmake --build "$Q" -j 6 --target nextcloud
+(
+    for t in LocalDiscoveryTest SyncJournalDBTest SyncEngineTest ExcludedFilesTest; do
+        plist="$Q/bin/$t.app/Contents/Info.plist"
+        test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "site.manro.nextcloudfork.tests.$t" || exit 1
+    done
+    TMPDIR="$Q/tmp" QT_QPA_PLATFORM=offscreen ctest --test-dir "$Q" --timeout 150 \
+        -R '^(LocalDiscovery|SyncJournalDB|ExcludedFiles|SyncEngine|SparklePublicKey)Test$' --output-on-failure
+)
+```
+
+Отдельные проверки запускаются из тех же проверенных тестовых бандлов с аргументами `testVirtualFileGuard` и `testEncryptionMigrationAfterSchema` соответственно для LocalDiscoveryTest и SyncJournalDBTest. Параметр CMake `APPLICATION_SPARKLE_PUBLIC_ED_KEY` задаёт открытый ключ EdDSA в Base64 для Info.plist. Проверить другой ключ можно повторной конфигурацией с тестовым значением и запуском SparklePublicKeyTest. Настройка не включает встроенное обновление. Сборку nextcloud с рабочим идентификатором не запускать. После завершения процессов убрать только созданный каталог диагностики.

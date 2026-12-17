@@ -56,9 +56,7 @@ nextcloud_add_test(ChecksumValidator)
 nextcloud_add_test(ClientSideEncryption)
 nextcloud_add_test(ClientSideEncryptionV2)
 
-if (NOT APPLE)
-    nextcloud_add_test(ExcludedFiles)
-endif()
+nextcloud_add_test(ExcludedFiles)
 
 nextcloud_add_test(Utility)
 
@@ -66,8 +64,8 @@ if (APPLE)
     add_subdirectory(macOS)
 endif()
 
+nextcloud_add_test(SyncEngine)
 if (NOT APPLE)
-    nextcloud_add_test(SyncEngine)
     nextcloud_add_test(SyncVirtualFiles)
 endif()
 

@@ -2008,10 +2008,9 @@ void ProcessDirectoryJob::processFileFinalize(const SyncFileItemPtr &item,
 #endif
     }
 
-    if (item->_instruction == CSyncEnums::CSYNC_INSTRUCTION_NONE && !item->isDirectory() && _discoveryData->_syncOptions._vfs
-        && _discoveryData->_syncOptions._vfs->mode() == OCC::Vfs::Off
-        && (item->_type == CSyncEnums::ItemTypeVirtualFile || item->_type == CSyncEnums::ItemTypeVirtualFileDownload
-            || item->_type == CSyncEnums::ItemTypeVirtualFileDehydration)) {
+    const auto &vfs = _discoveryData->_syncOptions._vfs;
+    const auto vfsIsOff = vfs && vfs->mode() == Vfs::Off;
+    if (item->_instruction == CSYNC_INSTRUCTION_NONE && isVirtualFileWithVfsOff(item->_type, vfsIsOff)) {
         item->_instruction = CSyncEnums::CSYNC_INSTRUCTION_UPDATE_METADATA;
         item->_direction = SyncFileItem::Down;
         item->_type = CSyncEnums::ItemTypeFile;
@@ -2070,10 +2069,8 @@ void ProcessDirectoryJob::processFileFinalize(const SyncFileItemPtr &item,
         recurse = false;
     }
 
-    if (!(item->isDirectory() || (!_discoveryData->_syncOptions._vfs || _discoveryData->_syncOptions._vfs->mode() != OCC::Vfs::Off)
-          || item->_type != CSyncEnums::ItemTypeVirtualFile || item->_type != CSyncEnums::ItemTypeVirtualFileDownload
-          || item->_type != CSyncEnums::ItemTypeVirtualFileDehydration)) {
-        qCCritical(lcDisco()) << "wong item type for" << item->_file << item->_type;
+    if (isVirtualFileWithVfsOff(item->_type, vfsIsOff)) {
+        qCCritical(lcDisco()) << "Virtual file type with VFS disabled for" << item->_file << item->_type;
         Q_ASSERT(false);
     }
 

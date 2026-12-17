@@ -8,12 +8,13 @@
 # SKIP_EXTENSIONS=1 — без расширений Finder и File Provider (быстрее, для проверки кода клиента).
 #
 # Зависимости — из Homebrew (список в BREW_DEPS), KDSingleApplication в Homebrew нет — собирается здесь же.
-# Сборка весит несколько гигабайт, поэтому лежит в ~/Library/Caches, а не рядом с исходниками.
+# Сборка и каталог установщиков остаются на том же диске, что и репозиторий.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 fork_version="$(sed -n 's/^set(NEXTCLOUD_FORK_VERSION "\([0-9.]*\)")/\1/p' FORK_VERSION.cmake)"
-BUILD_DIR="${BUILD_DIR:-$HOME/Library/Caches/RomanenkoSources/nextcloud-fork/releases/$fork_version}"
+BUILD_DIR="${BUILD_DIR:-$PWD/build-release-$fork_version}"
+PKG_DIR="${PKG_DIR:-${PWD:h}/pkg}"
 # Подпись: Personal Team Apple ID в Xcode (сертификат «Apple Development»). UNSIGNED=1 — собрать без подписи.
 TEAM_ID="${TEAM_ID:-EW76LLFDSH}"
 [[ "${UNSIGNED:-}" == 1 ]] && TEAM_ID=""
@@ -176,8 +177,8 @@ if [[ -e "$installer" ]]; then
   mv "$installer" "$installer.previous"
 fi
 python3 admin/fork/make-installer.py --app "$APP" --output "$installer"
-python3 admin/fork/publish-installer.py --source "$installer" --directory "$HOME/Github_local/pkg" \
+python3 admin/fork/publish-installer.py --source "$installer" --directory "$PKG_DIR" \
   > "$LOG/publish-installer.json"
 echo "Собрано: $APP"
-echo "Установщик: $HOME/Github_local/pkg/${installer:t}"
+echo "Установщик: $PKG_DIR/${installer:t}"
 echo "Откройте установщик для установки в /Applications/RomanenkoApp."
